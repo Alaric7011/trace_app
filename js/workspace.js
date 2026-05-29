@@ -31,6 +31,12 @@ class Workspace {
     this.viewOffY = 0;
     this.viewZoom = 1;
 
+    /* ── HiDPI tracking — canvas backing store is sized in device px,
+       but all interaction & math work in CSS px.                       */
+    this._dpr  = window.devicePixelRatio || 1;
+    this._cssW = 0;   // viewport width  in CSS pixels
+    this._cssH = 0;   // viewport height in CSS pixels
+
     /* ── Image transform ─────────────────────────────────────────────── */
     this.imgX        = 0;
     this.imgY        = 0;
@@ -109,8 +115,8 @@ class Workspace {
     this.viewZoom = 1;
     this.viewOffX = 0;
     this.viewOffY = 0;
-    const cW = this.canvas.width  || 1;
-    const cH = this.canvas.height || 1;
+    const cW = this._cssW || 1;
+    const cH = this._cssH || 1;
     const sx = cW / this._dispW();
     const sy = cH / this._dispH();
     this.imgScale    = Math.min(sx, sy) * 0.9;
@@ -127,8 +133,8 @@ class Workspace {
     this.viewZoom = 1;
     this.viewOffX = 0;
     this.viewOffY = 0;
-    const cW = this.canvas.width  || 1;
-    const cH = this.canvas.height || 1;
+    const cW = this._cssW || 1;
+    const cH = this._cssH || 1;
     const sx = cW / this._dispW();
     const sy = cH / this._dispH();
     this.imgScale = Math.max(sx, sy);
@@ -232,7 +238,7 @@ class Workspace {
   // ── Internal: coordinate math ─────────────────────────────────────────────
 
   _screenToWorld(sx, sy) {
-    const cW = this.canvas.width, cH = this.canvas.height;
+    const cW = this._cssW, cH = this._cssH;
     return {
       x: (sx - cW / 2 - this.viewOffX) / this.viewZoom,
       y: (sy - cH / 2 - this.viewOffY) / this.viewZoom,
@@ -240,7 +246,7 @@ class Workspace {
   }
 
   _worldToScreen(wx, wy) {
-    const cW = this.canvas.width, cH = this.canvas.height;
+    const cW = this._cssW, cH = this._cssH;
     return {
       x: wx * this.viewZoom + cW / 2 + this.viewOffX,
       y: wy * this.viewZoom + cH / 2 + this.viewOffY,
@@ -316,14 +322,25 @@ class Workspace {
 
   _render() {
     const ctx  = this.ctx;
-    const cW   = this.canvas.width;
-    const cH   = this.canvas.height;
+    const cW   = this._cssW;
+    const cH   = this._cssH;
+    const dpr  = this._dpr;
+
+    // Reset and apply DPR so all subsequent math is in CSS pixels
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // Effective on-screen scale of the image: imgScale * viewZoom
+    // When upscaling beyond 1.5×, disable smoothing so traced lines
+    // stay crisp instead of blurring into bilinear mush.
+    const effScale = (this.imgScale || 1) * this.viewZoom;
+    ctx.imageSmoothingEnabled = effScale <= 1.5;
+    ctx.imageSmoothingQuality = 'high';
 
     // Light viewport background
     ctx.fillStyle = '#f5f5f5';
     ctx.fillRect(0, 0, cW, cH);
 
-    // Apply view transform: world → screen
+    // Apply view transform: world → screen (in CSS pixels)
     ctx.save();
     ctx.translate(cW / 2 + this.viewOffX, cH / 2 + this.viewOffY);
     ctx.scale(this.viewZoom, this.viewZoom);
@@ -483,8 +500,16 @@ class Workspace {
   _setupResize() {
     const resize = () => {
       const rect = this.canvas.parentElement.getBoundingClientRect();
-      this.canvas.width  = rect.width;
-      this.canvas.height = rect.height;
+      // Re-read DPR in case the window moved between displays
+      this._dpr  = window.devicePixelRatio || 1;
+      this._cssW = rect.width;
+      this._cssH = rect.height;
+      // Backing store: device pixels for crisp rendering on HiDPI screens
+      this.canvas.width  = Math.round(rect.width  * this._dpr);
+      this.canvas.height = Math.round(rect.height * this._dpr);
+      // CSS size stays the same so layout doesn't change
+      this.canvas.style.width  = rect.width  + 'px';
+      this.canvas.style.height = rect.height + 'px';
       this._dirty = true;
     };
     window.addEventListener('resize', resize);
