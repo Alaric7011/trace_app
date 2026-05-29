@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AnimeTrace</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- TOP BAR -->
+  <div id="topbar">
+    <div id="topbar-left">
+      <span class="app-logo">AnimeTrace</span>
+    </div>
+    <div id="topbar-center">
+      <button id="btn-new-project" class="tb-btn" title="New project">＋ New</button>
+      <select id="project-select" title="Switch project"></select>
+      <button id="btn-rename-project" class="tb-btn" title="Rename current project">✎ Rename</button>
+      <button id="btn-save-project" class="tb-btn accent" title="Save (Ctrl+S)">💾 Save</button>
+      <button id="btn-delete-project" class="tb-btn danger" title="Delete project">🗑 Delete</button>
+    </div>
+    <div id="topbar-right">
+      <button id="btn-fullscreen" class="tb-btn" title="Fullscreen tracing mode (F11)">⛶ Fullscreen</button>
+    </div>
+  </div>
+
+  <!-- MAIN LAYOUT -->
+  <div id="main-layout">
+
+    <!-- LEFT SIDEBAR -->
+    <div id="sidebar">
+
+      <!-- UPLOAD -->
+      <div class="sb-section" id="section-upload">
+        <div class="sb-title">UPLOAD</div>
+        <label id="upload-label" class="upload-zone" title="Click or drop image here">
+          <span id="upload-hint">Drop image here<br><span class="upload-sub">PNG · JPG · WEBP</span></span>
+        </label>
+        <input type="file" id="file-input" accept=".png,.jpg,.jpeg,.webp" style="display:none">
+        <button id="btn-reupload" class="small-btn" style="display:none" title="Replace image (keeps transforms)">↑ Replace image</button>
+      </div>
+
+      <!-- PRESETS -->
+      <div class="sb-section" id="section-presets">
+        <div class="sb-title">PRESETS</div>
+        <div class="preset-grid">
+          <button class="preset-btn" data-preset="soft">Soft Manga</button>
+          <button class="preset-btn active" data-preset="balanced">Balanced</button>
+          <button class="preset-btn" data-preset="high-contrast">High Contrast</button>
+          <button class="preset-btn" data-preset="heavy-black">Heavy Black</button>
+        </div>
+      </div>
+
+      <!-- FILTERS -->
+      <div class="sb-section" id="section-filters">
+        <div class="sb-title">ADJUST</div>
+
+        <div class="slider-row">
+          <label>Black Strength</label>
+          <input type="range" id="sl-black" min="0" max="100" value="60">
+          <span class="sl-val" id="val-black">60</span>
+        </div>
+        <div class="slider-row">
+          <label>Contrast</label>
+          <input type="range" id="sl-contrast" min="0" max="100" value="60">
+          <span class="sl-val" id="val-contrast">60</span>
+        </div>
+        <div class="slider-row">
+          <label>Gray Detail</label>
+          <input type="range" id="sl-gray" min="0" max="100" value="50">
+          <span class="sl-val" id="val-gray">50</span>
+        </div>
+        <div class="slider-row">
+          <label>Edge Enhance</label>
+          <input type="range" id="sl-edge" min="0" max="100" value="60">
+          <span class="sl-val" id="val-edge">60</span>
+        </div>
+        <div class="slider-row">
+          <label>Noise Reduce</label>
+          <input type="range" id="sl-noise" min="0" max="100" value="20">
+          <span class="sl-val" id="val-noise">20</span>
+        </div>
+        <div class="slider-row">
+          <label>Threshold</label>
+          <input type="range" id="sl-thresh" min="0" max="100" value="0">
+          <span class="sl-val" id="val-thresh">0</span>
+        </div>
+      </div>
+
+      <!-- PREVIEW & DOWNLOAD -->
+      <div class="sb-section" id="section-output">
+        <div class="sb-title">OUTPUT</div>
+        <button id="btn-toggle-original" class="small-btn" title="Toggle original/processed view">Show Original</button>
+        <button id="btn-send-workspace" class="small-btn" title="Apply processed image to workspace">Apply to Canvas</button>
+        <button id="btn-download" class="small-btn" title="Download processed image">Download PNG</button>
+      </div>
+
+      <!-- CROP -->
+      <div class="sb-section" id="section-crop">
+        <div class="sb-title">EDIT</div>
+        <button id="btn-crop-mode" class="small-btn" title="Enter crop editing mode">Crop</button>
+        <button id="btn-crop-apply" class="small-btn" style="display:none" title="Apply crop">✓ Apply Crop</button>
+        <button id="btn-crop-reset" class="small-btn" style="display:none" title="Reset crop to full image">↺ Reset Crop</button>
+      </div>
+
+      <!-- ROTATION FINE CONTROL -->
+      <div class="sb-section" id="section-rotation">
+        <div class="sb-title">ROTATION</div>
+        <div class="rotation-row">
+          <button class="rot-step-btn" id="rot-minus" title="-1°">−1°</button>
+          <input type="number" id="rot-input" value="0" step="0.1" min="-180" max="180" title="Rotation degrees">
+          <button class="rot-step-btn" id="rot-plus" title="+1°">+1°</button>
+        </div>
+        <input type="range" id="sl-rotation" min="-180" max="180" value="0" step="0.5">
+      </div>
+
+    </div><!-- end sidebar -->
+
+    <!-- WORKSPACE -->
+    <div id="workspace-section">
+      <canvas id="workspace-canvas"></canvas>
+      <!-- Fullscreen exit hint -->
+      <div id="fs-hint">Press <kbd>Esc</kbd> to exit fullscreen</div>
+    </div>
+
+  </div><!-- end main-layout -->
+
+  <!-- BOTTOM TOOLBAR -->
+  <div id="bottombar">
+    <div id="bb-left">
+      <span class="bb-label">Zoom</span>
+      <input type="number" id="bb-zoom-input" value="100" min="10" max="800" step="10" title="View zoom percent">
+      <span class="bb-label">%</span>
+      <button class="bb-btn" id="btn-zoom-out" title="Zoom out view">−</button>
+      <button class="bb-btn" id="btn-zoom-in" title="Zoom in view">+</button>
+    </div>
+    <div id="bb-center">
+      <button class="bb-btn" id="btn-fit" title="Fit image to viewport">Fit</button>
+      <button class="bb-btn" id="btn-fill" title="Fill viewport with image">Fill</button>
+      <button class="bb-btn" id="btn-center" title="Center image">Center</button>
+      <button class="bb-btn" id="btn-reset" title="Reset all transforms">Reset</button>
+    </div>
+    <div id="bb-right">
+      <span class="bb-label">Rotate</span>
+      <span id="bb-rotate">0.0°</span>
+      <button class="bb-btn" id="btn-flip" title="Flip image horizontally">↔ Flip H</button>
+      <span id="bb-status">Ready</span>
+    </div>
+  </div>
+
+  <!-- SCRIPTS -->
+  <script src="js/db.js"></script>
+  <script src="js/processor.js"></script>
+  <script src="js/workspace.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
